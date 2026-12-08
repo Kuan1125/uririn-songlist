@@ -10,8 +10,8 @@ An unofficial, fan-made songlist website for the Taiwanese VTuber **幽李鈴 Ur
 
 - **Songs** — filter by language, sort by stream date or title; search works across Traditional/Simplified Chinese and hiragana/katakana
 - **Highlights** — collected from timestamps in video descriptions and comments, and you can add your own while watching
-- **Covers & originals** — a YouTube Music–style playlist with a large video player
-- **Streams** — browse by year, month, type and channel (main channel / Twitch VOD archive)
+- **Covers & originals** — a YouTube Music–style playlist with a large video player, including collab covers on other channels
+- **Streams** — browse by year, month, type and channel (main channel / Twitch VOD archive / collabs on other channels)
 - **Stats** — most-sung songs, songs per year, language breakdown
 - **Player bar** — continuous play (moves to the next song when one ends), shuffle, random pick, favourites, share links, keyboard shortcuts
 - **Edit on your own computer** — fix song titles, languages, tags and dates; delete unwanted highlights
@@ -69,7 +69,8 @@ When the site is opened with a launcher, **"✎ 編輯模式"** (edit mode) appe
 - **Highlights**: ✎ → edit the description or timestamp, or delete it.
 - **Add highlights while watching**: when something funny happens, press **＋ 精華** in the player bar (or `C`). The current time is filled in for you; just type a short description.
 - **Covers & originals**: ✎ → edit title, original artist, type (cover / original / duet), date, or remove it.
-- **Streams**: ✎ 編輯 → edit date, guests and tags (click a tag to add or remove it, or type a new one).
+- **Collaborations**: the 「🔍 合作影片」 panel at the top of the Covers and Streams tabs → confirm videos found by search, paste a URL to add one, and fetch them now (see "How the data is collected").
+- **Streams**: ✎ 編輯 → edit date, guests and tags (click a tag to add or remove it, or type a new one). If a video has gone private or been deleted, click **刪除這場直播** (delete this stream) — its setlist and highlights are removed too.
 
 Your edits are never overwritten by later updates, and deleted songs and highlights won't come back. Deleting asks you to click twice to confirm.
 
@@ -93,6 +94,15 @@ The published GitHub Pages site has no editing — visitors can only view.
 
 **Covers & originals**: videos on the main channel's Videos tab whose titles contain words like cover, 翻唱 or 原創 (`coverKeywords`) and that are 15 minutes or shorter.
 
+**Collaborations (covers and streams on other people's channels)**: videos she appears in on other channels aren't on her own channel, so they're handled separately:
+
+- A starter list (`assets/collab_seed.json`) of 34 videos — collab covers found on YouTube and streams tagged 別人家／連動 (on another channel / collab) in UririnStreamList — is added on the first update. Only the video IDs are used; titles, dates and timestamps are fetched fresh from YouTube, and anything already in your data is skipped.
+- Every update searches YouTube for her name (`collabSearch`, `nameKeywords`) and puts new videos from other channels into a **"to confirm"** list. Fan clips and highlight compilations (`clipKeywords`) are skipped automatically.
+- In edit mode, at the top of the Covers or Streams tab, click **加入翻唱** (add as cover), **加入直播** (add as stream) or **不是** (not her), then **立即抓取** (fetch now). You can also paste a YouTube URL to add one yourself.
+- Collab covers are labelled "合作・<channel name>"; streams on other channels are grouped under 「其他頻道」 (other channels) with the 別人家 tag, and their setlists or highlights are collected like any other stream.
+- The search runs once per update (one extra request, a few seconds); videos you've rejected or already added never reappear. To turn it off, set `discoverCollabs` to `false`.
+- Videos that can't be read (private, deleted or members-only) are skipped automatically.
+
 **Stream tags**: detected from title keywords (`streamTags`); add any that are missing on the site.
 
 **Members-only streams**: can't be read without signing in, so they're skipped and not retried. If you're a member, set `"cookiesFromBrowser": "firefox"` in `config.json` (or chrome, edge, safari; Firefox is recommended on Windows).
@@ -102,6 +112,12 @@ The published GitHub Pages site has no editing — visitors can only view.
 ## Daily automatic updates
 
 Double-click `tools/schedule-daily-update` and enter a time (e.g. 12:30). The site will update in the background at that time every day while the computer is on. The log is in `data/update.log`.
+
+**Your GitHub Pages site updates automatically too**: once you've published with `tools/publish-to-github`, every scheduled update that finds new data uploads it to GitHub, and the site refreshes a minute or two later. Edits you made on the site are uploaded as well.
+
+- Nothing is uploaded if you haven't published yet, or if there's no new data.
+- If an upload fails (for example, your GitHub sign-in expired), it's noted in `update.log` and nothing hangs. Run `tools/publish-to-github` once by hand to sign in again — any updates that weren't sent are uploaded then.
+- To turn off automatic uploads, set `"autoPublish"` to `false` in `config.json`.
 
 - Windows uses Task Scheduler, so no window pops up.
 - Mac: if this folder is inside Downloads, Documents or Desktop, macOS may block background programs from reading it. If `update.log` stops getting new entries, move the folder somewhere under your home folder and set the schedule again.

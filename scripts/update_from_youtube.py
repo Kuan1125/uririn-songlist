@@ -130,8 +130,17 @@ class ApiSource:
                     "description": sn.get("description", ""),
                     "start": _utc(live.get("actualStartTime") or sn["publishedAt"]),
                     "duration": iso_duration(v.get("contentDetails", {}).get("duration", "")),
+                    "channel": sn.get("channelTitle", ""),
+                    "channelId": sn.get("channelId", ""),
                     "kind": kind,
                 }
+
+    def search(self, query, n):
+        """搜尋影片（新到舊），回傳 [{id, title, channel, channelId, duration}]。每次搜尋花 100 單位額度。"""
+        res = self.get("search", part="snippet", q=query, type="video", order="date", maxResults=max(1, min(n, 50)))
+        return [{"id": it["id"]["videoId"], "title": it["snippet"]["title"], "channel": it["snippet"]["channelTitle"],
+                 "channelId": it["snippet"]["channelId"], "duration": None}
+                for it in res.get("items", []) if it.get("id", {}).get("videoId")]
 
     def comments(self, vid, n):
         res = self.get("commentThreads", part="snippet", videoId=vid, order="relevance",
@@ -295,6 +304,15 @@ class YtDlpSource:
                 continue
             status = info.get("live_status") or "not_live"
             ts = info.get("release_timestamp") or info.get("timestamp")
+            avail = info.get("availability") or ""
+            stub = (str(info.get("title") or "").startswith("youtube video #")
+                    or (not ts and not info.get("upload_date") and not info.get("channel_id")))
+            if stub or avail in ("private", "needs_auth", "subscriber_only", "premium_only"):
+                if avail in ("subscriber_only", "needs_auth"):
+                    self.members_only.append(vid)
+                why = {"private": "私人影片", "subscriber_only": "會員限定", "needs_auth": "需要登入"}.get(avail, "讀不到（可能已刪除或設為私人）")
+                print(f"  略過 {vid}「{self.flat_titles.get(vid, '')[:30]}」：{why}")
+                continue
             if ts:
                 start = datetime.fromtimestamp(ts, tz=timezone.utc)
             elif info.get("upload_date"):
@@ -312,9 +330,23 @@ class YtDlpSource:
                 "description": info.get("description") or "",
                 "start": start,
                 "duration": info.get("duration"),
+                "channel": info.get("channel") or info.get("uploader") or "",
+                "channelId": info.get("channel_id") or "",
                 "kind": ("pending" if status in ("is_live", "is_upcoming")
                          else "stream" if status in ("was_live", "post_live") else "video"),
             }
+
+    def search(self, query, n):
+        """搜尋影片（新到舊），回傳 [{id, title, channel, channelId, duration}]。"""
+        url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query, "sp": "CAI="})
+        try:
+            info = self._info(url, extract_flat="in_playlist", playlistend=int(n))
+        except Exception as e:  # 搜尋失敗不影響其他更新
+            print(f"  （搜尋「{query}」失敗，這次先略過：{str(e)[:120]}）")
+            return []
+        return [{"id": e.get("id"), "title": e.get("title") or "", "channel": e.get("channel") or e.get("uploader") or "",
+                 "channelId": e.get("channel_id") or "", "duration": e.get("duration")}
+                for e in info.get("entries") or [] if e.get("id")]
 
     def comments(self, vid, n):
         try:
@@ -551,6 +583,7 @@ def kw_match(title, words):
 def cover_name(title):
     """從影片標題猜曲名：拿掉【】[]括號與 cover / 翻唱 等字，取 / 前面那段。"""
     t = re.sub(r"[【\[［(（「『].*?[】\]］)）」』]", " ", title)
+    t = re.sub(r"(?i)\s(ft|feat)\.?\s?.*$", " ", t)  # 「ft.幽李鈴」「feat. 某某」之後都不是曲名
     t = re.sub(r"(?i)\b(cover(ed)? by|covered|cover|mv|full ver\.?|short ver\.?)\b|翻唱|歌ってみた|原創|オリジナル曲?", " ", t)
     t = re.split(r"\s*[／｜|]\s*|\s+/\s*|\s*/\s+|\s+-\s+", t.strip())[0]
     t = re.sub(r"\s{2,}", " ", t).strip(" -_/／|｜#")
@@ -571,6 +604,7 @@ def main():
     ap.add_argument("--refresh", nargs="*", default=[], help="重新抓取指定影片 ID 的歌單")
     ap.add_argument("--use-ytdlp", action="store_true", help="有金鑰也改用 yt-dlp")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--queue-only", action="store_true", help="只處理已確認的合作影片（網頁的「立即抓取」用）")
     args = ap.parse_args()
 
     cfg = load_json(ROOT / "config.json", {})
@@ -621,8 +655,86 @@ def main():
     refresh = set(args.refresh)
     new_count = song_count = hl_count = cover_count = 0
 
+    # 合作影片：別人頻道上有她的翻唱或直播
+    collabs = load_json(DATA / "collabs.json", {})
+    for k in ("queue", "pending", "rejected", "done", "failed"):
+        collabs.setdefault(k, [])
+
+    # 之前版本把讀不到的影片存成「youtube video #ID」的空殼，這裡清掉
+    stubs = {k for k, v in streams.items() if str(v.get("title", "")).startswith("youtube video #")}
+    stubs |= {k for k, c in covers.items() if str(c.get("title", "")).startswith("youtube video #")}
+    if stubs:
+        for k in stubs:
+            was_collab = streams.get(k, covers.get(k, {})).get("collab")
+            streams.pop(k, None)
+            covers.pop(k, None)
+            if was_collab:
+                collabs["done"] = [x for x in collabs["done"] if x != k]
+                if k not in collabs["failed"]:
+                    collabs["failed"].append(k)
+            else:
+                seen.add(k)
+        songs = [x for x in songs if x.get("streamId") not in stubs]
+        highlights = [h for h in highlights if h.get("streamId") not in stubs]
+        print(f"已移除 {len(stubs)} 筆讀不到的影片（私人或已刪除）")
+    own_ids = set(state.get("ownChannelIds", [])) | {c["id"] for c in cfg.get("channels", []) if c.get("id")}
+    own_names = {c.get("name", "") for c in cfg.get("channels", [])} - {""}
+
+    def known(vid):
+        return (vid in streams or vid in covers or vid in collabs["done"] or vid in collabs["rejected"]
+                or any(q["id"] == vid for q in collabs["queue"]) or any(p["id"] == vid for p in collabs["pending"]))
+
+    def process_timeline(vid, rec):
+        """抓歌單（歌回）或精華片段（其他直播）。"""
+        nonlocal songs, highlights, song_count, hl_count
+        streams[vid]["parsed"] = True
+        stags = set(streams[vid]["tags"])
+        desc = rec["description"]
+        if song_tags and not (song_tags & stags):
+            # ---- 不是歌回：抓精華片段
+            if hl_tags and not (hl_tags & stags):
+                return
+            comments = []
+            if len(parse_moments(desc, inline=False)) < min_lines and n_hl_comments > 0:
+                comments = src_api.comments(vid, n_hl_comments)
+            rows, src = pick_moments(desc, comments, min_lines)
+            if not rows:
+                return
+            highlights = [h for h in highlights if h.get("streamId") != vid or h.get("manual")]
+            manual = {h.get("timeSeconds") for h in highlights if h.get("streamId") == vid}
+            for i, (sec, text) in enumerate(rows, 1):
+                if sec in manual or f"{vid}-h{i:02d}" in deleted:
+                    continue
+                highlights.append({"id": f"{vid}-h{i:02d}", "streamId": vid, "timeSeconds": sec, "text": text, "source": src})
+                hl_count += 1
+            print(f"    ✦ 精華片段 {len(rows)} 個（來源：{'說明欄' if src == 'description' else '留言'}）")
+            return
+
+        comments = []
+        if len(parse_timestamps(desc)) < min_lines and n_comments > 0:
+            comments = src_api.comments(vid, n_comments)
+        rows, src = pick_setlist(desc, comments, min_lines)
+        if not rows:
+            print("    （找不到時間軸，歌單留空）")
+            return
+        songs = [x for x in songs if x.get("streamId") != vid or x.get("manual")]
+        manual = {x.get("timeSeconds") for x in songs if x.get("streamId") == vid}
+        used = {x["id"] for x in songs}
+        for i, (sec, name, artist, _raw) in enumerate(sorted(rows), 1):
+            sid = f"{vid}-{i:02d}"
+            if sec in manual or sid in deleted:
+                continue
+            songs.append({
+                "id": sid + ("a" if sid in used else ""), "streamId": vid, "timeSeconds": sec,
+                "name": name, "artist": artist, "lang": guess_lang(name, artist), "tags": [],
+                "url": f"https://www.youtube.com/watch?v={vid}&t={sec}s", "note": "",
+                "catalogId": catalog_id(name, artist), "source": src,
+            })
+            song_count += 1
+        print(f"    ✓ 歌單 {len(rows)} 首（來源：{'說明欄' if src == 'description' else '留言'}）")
+
     try:
-        for ch_cfg in cfg.get("channels", []):
+        for ch_cfg in ([] if args.queue_only else cfg.get("channels", [])):
             vod = bool(ch_cfg.get("vod"))
             ch_covers = ch_cfg.get("fetchCovers", fetch_covers and not vod)
             skip = set() if args.full else (
@@ -635,13 +747,13 @@ def main():
             seen.update(rejected)
             label = ch_cfg.get("name") or title
             first = ch_cfg is cfg.get("channels", [None])[0]
-            # --refresh 指定的影片只在它原本所屬的頻道處理；還沒抓過的影片交給第一個頻道
+            # --refresh 指定的影片只在它原本所屬的頻道處理；還沒抓過的影片交給第一個頻道；合作直播另外處理
             ids += [r for r in refresh if r not in ids and (
-                streams[r].get("channel") == label if r in streams else first)]
+                streams[r].get("channel") == label and not streams[r].get("collab") if r in streams else first)]
             # 以前抓過、但還沒找過時間軸的直播 → 補抓一次
             has_songs = {x.get("streamId") for x in songs}
             backfill = [k for k, v in streams.items()
-                        if not v.get("parsed") and k not in ids and k not in has_songs
+                        if not v.get("parsed") and k not in ids and k not in has_songs and not v.get("collab")
                         and (v.get("channel") == label or (not v.get("channel") and "youtube.com" in v.get("url", "")))]
             ids += backfill
             extra = f"（其中 {len(backfill)} 場是補抓精華片段）" if backfill else ""
@@ -651,6 +763,8 @@ def main():
                 vid = rec["id"]
                 if rec["kind"] == "pending":
                     continue  # 預定中或直播中，下次再抓
+                if rec.get("channelId"):
+                    own_ids.add(rec["channelId"])
                 when = to_local(rec["start"], tz)
                 dur = rec.get("duration")
                 if vod and rec["kind"] == "video":
@@ -705,65 +819,104 @@ def main():
                 if not old:
                     new_count += 1
                     print(f"  + {streams[vid]['date']} {rec['title'][:50]}")
+                process_timeline(vid, rec)
 
-                streams[vid]["parsed"] = True
-                stags = set(streams[vid]["tags"])
-                desc = rec["description"]
-                if song_tags and not (song_tags & stags):
-                    # ---- 不是歌回：抓精華片段
-                    if hl_tags and not (hl_tags & stags):
-                        continue
-                    comments = []
-                    if len(parse_moments(desc, inline=False)) < min_lines and n_hl_comments > 0:
-                        comments = src_api.comments(vid, n_hl_comments)
-                    rows, src = pick_moments(desc, comments, min_lines)
-                    if not rows:
-                        continue
-                    highlights = [h for h in highlights if h.get("streamId") != vid or h.get("manual")]
-                    manual = {h.get("timeSeconds") for h in highlights if h.get("streamId") == vid}
-                    for i, (sec, text) in enumerate(rows, 1):
-                        if sec in manual or f"{vid}-h{i:02d}" in deleted:
-                            continue
-                        highlights.append({
-                            "id": f"{vid}-h{i:02d}",
-                            "streamId": vid,
-                            "timeSeconds": sec,
-                            "text": text,
-                            "source": src,
-                        })
-                        hl_count += 1
-                    print(f"    ✦ 精華片段 {len(rows)} 個（來源：{'說明欄' if src == 'description' else '留言'}）")
+        # ---- 附帶的合作影片清單（assets/collab_seed.json）排進佇列
+        # 放在掃完她自己的頻道之後：她自己頻道的影片已經在資料裡，會自動跳過，不會被當成別人家
+        if not args.queue_only:
+            seeded = set(collabs.get("seeded", []))
+            for item in load_json(ROOT / "assets" / "collab_seed.json", {}).get("videos", []):
+                if item["id"] in seeded:
                     continue
+                seeded.add(item["id"])
+                if not known(item["id"]):
+                    collabs["queue"].append({"id": item["id"], "type": item["type"], "note": item.get("note", ""), "source": "seed"})
+            collabs["seeded"] = sorted(seeded)
 
-                comments = []
-                if len(parse_timestamps(desc)) < min_lines and n_comments > 0:
-                    comments = src_api.comments(vid, n_comments)
-                rows, src = pick_setlist(desc, comments, min_lines)
-                if not rows:
-                    print("    （找不到時間軸，歌單留空）")
-                    continue
-                songs = [s for s in songs if s.get("streamId") != vid or s.get("manual")]
-                manual = {s.get("timeSeconds") for s in songs if s.get("streamId") == vid}
-                used = {x["id"] for x in songs}
-                for i, (sec, name, artist, _raw) in enumerate(sorted(rows), 1):
-                    sid = f"{vid}-{i:02d}"
-                    if sec in manual or sid in deleted:
-                        continue
-                    songs.append({
-                        "id": sid + ("a" if sid in used else ""),
-                        "streamId": vid,
-                        "timeSeconds": sec,
-                        "name": name,
-                        "artist": artist,
-                        "lang": guess_lang(name, artist),
-                        "tags": [],
-                        "url": f"https://www.youtube.com/watch?v={vid}&t={sec}s",
-                        "note": "",
-                        "catalogId": catalog_id(name, artist),
-                        "source": src,
-                    })
-                    song_count += 1
-                print(f"    ✓ 歌單 {len(rows)} 首（來源：{'說明欄' if src == 'description' else '留言'}）")
+        # ---- 處理已確認的合作影片（佇列）
+        queue = collabs["queue"] + [{"id": r, "type": "stream"} for r in refresh if streams.get(r, {}).get("collab")]
+        queue = [q for q in queue if args.full or q["id"] in refresh or not (q["id"] in streams or q["id"] in covers)]
+        for q in collabs["queue"]:
+            if q["id"] in streams or q["id"] in covers:
+                if q["id"] not in collabs["done"]:
+                    collabs["done"].append(q["id"])
+        if queue:
+            print(f"▶ 合作影片：{len(queue)} 部")
+            want = {q["id"]: q["type"] for q in queue}
+            got = set()
+            for rec in src_api.records(list(want), None):
+                vid = rec["id"]
+                got.add(vid)
+                if rec["kind"] == "pending":
+                    continue  # 還沒播完，下次再抓
+                when = to_local(rec["start"], tz)
+                own = rec.get("channelId") in own_ids
+                host = rec.get("channel") or ""
+                if want[vid] == "cover":
+                    old_c = covers.get(vid, {})
+                    covers[vid] = {
+                        "id": vid, "name": old_c.get("name") if old_c.get("manual") else cover_name(rec["title"]),
+                        "title": rec["title"], "date": when.strftime("%Y-%m-%d"), "year": when.year,
+                        "url": f"https://www.youtube.com/watch?v={vid}",
+                        "kind": old_c.get("kind") or ("原創" if kw_match(rec["title"], ORIGINAL_WORDS) else "翻唱" if own else "合作"),
+                        "duration": rec.get("duration"), "channel": host,
+                        **({} if own else {"collab": True}),
+                        **{k: old_c[k] for k in ("manual", "artist") if old_c.get(k)},
+                    }
+                    if not old_c:
+                        cover_count += 1
+                    print(f"  ♪ {covers[vid]['kind']} {covers[vid]['date']} {rec['title'][:40]}（{host}）")
+                else:
+                    old = streams.get(vid, {})
+                    tags = detect_tags(rec["title"], rec["description"], tag_rules)
+                    if not own and "別人家" not in tags:
+                        tags.append("別人家")
+                    if old.get("dateManual"):
+                        when = when.replace(year=int(old["date"][:4]), month=int(old["date"][5:7]), day=int(old["date"][8:10]))
+                    streams[vid] = {
+                        "id": vid, "year": when.year, "date": when.strftime("%Y-%m-%d"), "title": rec["title"],
+                        "url": f"https://www.youtube.com/watch?v={vid}",
+                        "tags": old.get("tags") if old.get("tagsManual") else tags,
+                        "guests": old.get("guests", []),
+                        "channel": host if own else cfg.get("collabChannelLabel", "其他頻道"),
+                        **({} if own else {"collab": True, "host": host}),
+                        **{k: old[k] for k in ("tagsManual", "dateManual") if old.get(k)},
+                    }
+                    if not old:
+                        new_count += 1
+                    print(f"  + {streams[vid]['date']} {rec['title'][:40]}（{host}）")
+                    process_timeline(vid, rec)
+                if vid not in collabs["done"]:
+                    collabs["done"].append(vid)
+            for q in queue:  # 讀不到的影片（刪除、私人、會限）
+                if q["id"] not in got and q["id"] not in collabs["failed"]:
+                    collabs["failed"].append(q["id"])
+                    print(f"  （讀不到 {q['id']}，可能已刪除或設為私人）")
+            done = set(collabs["done"]) | set(collabs["failed"])
+            collabs["queue"] = [q for q in collabs["queue"] if q["id"] not in done]
+
+        # ---- 搜尋她的名字，找別人頻道上的新影片 → 待確認
+        if cfg.get("discoverCollabs", True) and not args.queue_only:
+          try:
+              names = cfg.get("nameKeywords", ["幽李鈴", "幽李铃", "Uririn", "Yuuririn", "u00"])
+              clip_words = cfg.get("clipKeywords", ["精華", "精华", "剪輯", "剪辑", "切片", "切り抜き", "clip", "reaction", "反應", "懶人包", "中字", "翻譯"])
+              found = 0
+              for q in cfg.get("collabSearch", ["幽李鈴"]):
+                  for r in src_api.search(q, int(cfg.get("collabSearchLimit", 30))):
+                      vid = r["id"]
+                      if (known(vid) or vid in seen or r["channelId"] in own_ids or r["channel"] in own_names
+                              or not kw_match(r["title"], names) or kw_match(r["title"], clip_words)):
+                          continue
+                      dur = r.get("duration")
+                      suggest = "stream" if dur and dur >= min_vod else "cover" if kw_match(r["title"], cover_kw) else ""
+                      collabs["pending"].append({"id": vid, "title": r["title"], "channel": r["channel"], "duration": dur,
+                                                 "suggest": suggest, "found": datetime.now().strftime("%Y-%m-%d")})
+                      found += 1
+              if found:
+                  print(f"🔍 在別人的頻道找到 {found} 部可能有她的影片，請在網頁的編輯模式確認（翻唱・原創或直播紀錄分頁）")
+          except Exception as e:  # 搜尋出問題不影響其他更新
+            print(f"  （搜尋合作影片時發生問題，這次先略過：{str(e)[:120]}）")
+
     except KeyboardInterrupt:
         print("\n已中斷，先儲存目前抓到的部分。")
     except Exception:
@@ -778,7 +931,7 @@ def main():
     years = sorted({s["year"] for s in streams.values()}, reverse=True)
 
     highlights.sort(key=lambda h: (streams.get(h["streamId"], {}).get("date", ""), h["streamId"], -h["timeSeconds"]), reverse=True)
-    print(f"完成：新增直播 {new_count} 場、翻唱/原創 {cover_count} 首，寫入歌曲 {song_count} 首、精華片段 {hl_count} 個"
+    print(f"完成：新增直播 {new_count} 場、翻唱/原創/合作 {cover_count} 首，寫入歌曲 {song_count} 首、精華片段 {hl_count} 個"
           f"（{src_api.name} 請求 {src_api.calls} 次）")
     if args.dry_run:
         print("（--dry-run：沒有寫入檔案）")
@@ -786,7 +939,7 @@ def main():
     save_json(DATA / "streams.json", {"streamYears": years, "streams": streams})
     save_json(DATA / "songs.json", {"songs": by_lang})
     save_json(DATA / "highlights.json", {"highlights": highlights})
-    clist = sorted(covers.values(), key=lambda c: c["date"], reverse=True)
+    clist = sorted(covers.values(), key=lambda c: c.get("date") or "", reverse=True)
     save_json(DATA / "covers.json", {"covers": clist})
     members_only |= set(src_api.members_only)
     members_only -= set(streams)
@@ -796,7 +949,10 @@ def main():
         "seen": sorted(seen - set(streams) - set(covers)),
         "membersOnly": sorted(members_only),
         "deleted": sorted(deleted),
+        "ownChannelIds": sorted(own_ids),
     })
+    collabs["pending"] = [p for p in collabs["pending"] if not (p["id"] in streams or p["id"] in covers)]
+    save_json(DATA / "collabs.json", collabs)
 
 
 if __name__ == "__main__":

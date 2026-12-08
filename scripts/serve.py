@@ -10,7 +10,9 @@
 * 放到 GitHub Pages 時沒有這個伺服器，網站會自動變成唯讀。
 """
 import json
+import os
 import re
+import subprocess
 import sys
 import threading
 from functools import partial
@@ -84,9 +86,33 @@ def remember_deleted(item_id, seen=False):
 
 def edit_stream(req):
     sdata = load("streams.json", {"streams": {}})
-    s = sdata.get("streams", {}).get(str(req.get("id")))
+    sid = str(req.get("id"))
+    s = sdata.get("streams", {}).get(sid)
     if not s:
         raise LookupError("找不到這場直播")
+    if req.get("delete"):
+        # 連同這場的歌單、精華片段一起刪掉，並記住之後更新不要再加回來
+        del sdata["streams"][sid]
+        sdata["streamYears"] = sorted({int(x["year"]) for x in sdata["streams"].values()}, reverse=True)
+        gdata = load("songs.json", {"songs": {}})
+        gdata["songs"] = {k: [x for x in v if x.get("streamId") != sid] for k, v in gdata.get("songs", {}).items()}
+        gdata["songs"] = {k: v for k, v in gdata["songs"].items() if v}
+        hdata = load("highlights.json", {"highlights": []})
+        hdata["highlights"] = [h for h in hdata.get("highlights", []) if h.get("streamId") != sid]
+        save("streams.json", sdata)
+        save("songs.json", gdata)
+        save("highlights.json", hdata)
+        if s.get("collab"):
+            cdata = load("collabs.json", {})
+            cdata["done"] = [x for x in cdata.get("done", []) if x != sid]
+            cdata.setdefault("rejected", [])
+            if sid not in cdata["rejected"]:
+                cdata["rejected"].append(sid)
+            save("collabs.json", cdata)
+        else:
+            remember_deleted(sid, seen=True)
+        print(f"  ✕ 刪除直播：{s.get('date', '')} {s.get('title', '')[:30]}")
+        return {"deleted": True}
     if "tags" in req:
         s["tags"] = clean_tags(req["tags"])
         s["tagsManual"] = True
@@ -202,8 +228,68 @@ def edit_cover(req):
     raise LookupError("找不到這首作品")
 
 
+# ---------------------------------------------------------------- 合作影片
+
+
+def edit_collab(req):
+    data = load("collabs.json", {})
+    for k in ("queue", "pending", "rejected", "done", "failed"):
+        data.setdefault(k, [])
+    action = req.get("action")
+    typ = req.get("type") if req.get("type") in ("cover", "stream") else "stream"
+    if action == "url":
+        vid = common.yt_id(clean_text(req.get("url"), 300)) or clean_text(req.get("url"), 20)
+        if not re.fullmatch(r"[\w-]{11}", vid or ""):
+            raise ValueError("看不懂這個網址，請貼 YouTube 影片網址")
+    else:
+        vid = clean_text(req.get("id"), 20)
+    streams = load("streams.json", {"streams": {}}).get("streams", {})
+    covers = {c["id"] for c in load("covers.json", {"covers": []}).get("covers", [])}
+    if action in ("add", "url"):
+        if vid in streams or vid in covers:
+            raise ValueError("這部影片已經在資料裡了")
+        note = next((p.get("title", "") for p in data["pending"] if p["id"] == vid), "")
+        data["pending"] = [p for p in data["pending"] if p["id"] != vid]
+        data["rejected"] = [r for r in data["rejected"] if r != vid]
+        data["failed"] = [r for r in data["failed"] if r != vid]
+        data["done"] = [r for r in data["done"] if r != vid]
+        if not any(q["id"] == vid for q in data["queue"]):
+            data["queue"].append({"id": vid, "type": typ, "note": note, "source": "web"})
+        print(f"  ＋ 合作影片排入佇列：{vid}（{'翻唱' if typ == 'cover' else '直播'}）")
+    elif action == "reject":
+        data["pending"] = [p for p in data["pending"] if p["id"] != vid]
+        data["queue"] = [q for q in data["queue"] if q["id"] != vid]
+        if vid not in data["rejected"]:
+            data["rejected"].append(vid)
+        print(f"  ✕ 不是合作影片：{vid}")
+    else:
+        raise ValueError("未知的動作")
+    save("collabs.json", data)
+    return {"collabs": data}
+
+
+RUN_LOCK = threading.Lock()
+
+
+def run_queue(req):
+    """「立即抓取」：只處理已確認的合作影片。"""
+    if not RUN_LOCK.acquire(blocking=False):
+        raise ValueError("已經在抓取中了，請稍等")
+    try:
+        print("  ⟳ 抓取合作影片…")
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "update_from_youtube.py"), "--queue-only"],
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=1800, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        out = (r.stdout + r.stderr).strip()
+        print("\n".join("    " + line for line in out.splitlines()[-8:]))
+        return {"exit": r.returncode, "log": out[-3000:]}
+    finally:
+        RUN_LOCK.release()
+
+
 ROUTES = {"/api/stream": edit_stream, "/api/stream-tags": edit_stream, "/api/song": edit_song,
-          "/api/clip": edit_clip, "/api/cover": edit_cover}
+          "/api/clip": edit_clip, "/api/cover": edit_cover,
+          "/api/collab": edit_collab, "/api/collab-run": run_queue}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -242,6 +328,8 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             return self.send_json(400, {"error": "格式錯誤"})
         try:
+            if route is run_queue:
+                return self.send_json(200, {"ok": True, **route(req)})
             with LOCK:
                 return self.send_json(200, {"ok": True, **route(req)})
         except LookupError as e:

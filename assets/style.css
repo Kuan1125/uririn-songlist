@@ -183,6 +183,25 @@ a { color: inherit; }
 .emsg { font-size: 13px; color: #ffc4dd; }
 .ehint { margin: 0; font-size: 12px; color: var(--mute); }
 
+/* 合作影片確認面板（編輯模式） */
+.collab { margin: 8px 0 14px; padding: 10px 12px; border: 1px dashed var(--pink); border-radius: 10px; background: var(--panel); }
+.collab summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.collab summary b { color: var(--pink); }
+.collab .erow { margin-top: 10px; }
+.collab .erow input { flex: 1; min-width: 180px; height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.collab select { height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); padding: 0 8px; }
+.cands { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.cand { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; align-items: start; padding: 8px; border-radius: 8px; background: var(--bg); }
+.cand .cinfo a { text-decoration: none; }
+.cand .cinfo b { white-space: normal; }
+.cbtns { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.cbtns .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+.queue { margin-top: 10px; display: grid; gap: 6px; }
+.queue ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.queue a { color: var(--mute); }
+.queue .btn { justify-self: start; }
+@media (max-width: 600px) { .cand { grid-template-columns: 1fr; } .cbtns { grid-column: 1; } }
+
 /* 統計 */
 .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; padding: 8px 0; }
 .scard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; }

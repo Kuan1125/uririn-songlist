@@ -45,6 +45,7 @@
   let queue = [], qi = -1, current = null;
   const opt = { auto: true, shuffle: false };
   let EDITABLE = false;
+  let COLLABS = { pending: [], queue: [] }, collabOpen = true, collabMsg = "", collabBusy = false;
   let editing = null; // { type, key } 目前打開的編輯框
   let editTags = new Set(), editMsg = "", delArmed = false, draft = {};
 
@@ -65,9 +66,11 @@
     let base = "data/";
     const sdata = await get("data/streams.json").catch(() => { base = "assets/sample/"; return get("assets/sample/streams.json"); });
     SAMPLE = base === "assets/sample/";
-    const [cfg, gdata, hdata, cdata] = await Promise.all([
+    const [cfg, gdata, hdata, cdata, coll] = await Promise.all([
       get("config.json", {}), get(base + "songs.json", { songs: {} }),
-      get(base + "highlights.json", { highlights: [] }), get(base + "covers.json", { covers: [] })]);
+      get(base + "highlights.json", { highlights: [] }), get(base + "covers.json", { covers: [] }),
+      SAMPLE ? {} : get("data/collabs.json", {})]);
+    COLLABS = { pending: coll.pending || [], queue: coll.queue || [] };
     CFG = cfg;
     STREAMS = sdata.streams || {};
     HIDDEN = new Set(cfg.hiddenSongTags || ["會限"]);
@@ -208,7 +211,7 @@
     return `<div class="crow${on ? " on" : ""}" data-play="${esc(keyOf(c))}" role="button" tabindex="0">
       <div class="cthumb">${vid && !c.sample ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(vid)}/mqdefault.jpg" onerror="this.remove()">` : ""}
         <span class="cplay" aria-hidden="true">${on ? "♪" : "▶"}</span></div>
-      <div class="cinfo"><b>${esc(c.name)}</b><span>${[c.kind2, c.artist, c.date].filter(Boolean).map(esc).join("・")}</span></div>
+      <div class="cinfo"><b>${esc(c.name)}</b><span>${[c.kind2, c.collab ? c.channel : "", c.artist, c.date].filter(Boolean).map(esc).join("・")}</span></div>
       <span class="cdur">${c.duration ? fmtTime(c.duration) : ""}</span>
       <span class="tools">${tools(c)}</span>
     </div>${editing?.key === keyOf(c) ? editorHTML() : ""}`;
@@ -219,7 +222,7 @@
     const label = [nSongs && `歌單 ${nSongs} 首`, nClips && `片段 ${nClips} 個`].filter(Boolean).join("・");
     const multi = new Set(Object.values(STREAMS).map((x) => x.channel)).size > 1;
     return `<div class="stream">
-      <div class="d">${esc(s.date)}${s.channel && multi ? "　· " + esc(s.channel) : ""}</div>
+      <div class="d">${esc(s.date)}${s.channel && multi ? "　· " + esc(s.channel) : ""}${s.host ? "（" + esc(s.host) + "）" : ""}</div>
       <h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></h3>
       <div class="badges">${(s.tags || []).map((t) => `<span class="badge">${esc(t)}</span>`).join("")}
         ${s.guests?.length ? `<span class="sub">來賓：${esc(s.guests.join("、"))}</span>` : ""}
@@ -294,9 +297,9 @@
     return `<div class="editor" data-editor="1">
       <div class="efields">${fields}</div>
       <div class="erow"><button class="btn" data-esave="1">儲存</button>
-        ${type !== "stream" ? `<button class="btn danger" data-edel="1">${delArmed ? "再按一次確定刪除" : "刪除"}</button>` : ""}
+        <button class="btn danger" data-edel="1">${delArmed ? "再按一次確定刪除" : type === "stream" ? "刪除這場直播" : "刪除"}</button>
         <button class="btn ghost" data-ecancel="1">取消</button><span class="emsg" role="status">${esc(editMsg)}</span></div>
-      <p class="ehint">存檔後會寫進 data/ 裡的資料，之後更新不會被改掉${type === "stream" ? "。改了「" + esc([...HIDDEN].join("、")) + "」要重新整理頁面才會生效" : ""}。</p>
+      <p class="ehint">存檔後會寫進 data/ 裡的資料，之後更新不會被改掉${type === "stream" ? "。改了「" + esc([...HIDDEN].join("、")) + "」要重新整理頁面才會生效。影片變成私人或被刪掉的話，可以按「刪除這場直播」，歌單和精華片段會一起刪掉，之後更新也不會再加回來" : ""}。</p>
     </div>`;
   }
   function openEditor(type, key) {
@@ -325,7 +328,13 @@
     if (!del && "time" in v && Number.isNaN(parseTime(v.time))) { editMsg = "時間格式要像 1:02:03 或 12:34"; render(); return; }
     keepDraft(); editMsg = "儲存中…"; render();
     try {
-      if (type === "stream") {
+      if (type === "stream" && del) {
+        const id = key.slice(7);
+        await api("stream", { id, delete: true });
+        delete STREAMS[id];
+        SONGS = SONGS.filter((x) => x.streamId !== id); CLIPS = CLIPS.filter((x) => x.streamId !== id);
+        toast("已刪除這場直播");
+      } else if (type === "stream") {
         const s = STREAMS[key.slice(7)];
         const guests = v.guests ? v.guests.split(/[、,，]/).map((x) => x.trim()).filter(Boolean) : [];
         const j = await api("stream", { id: s.id, tags: [...editTags], date: v.date, guests });
@@ -358,6 +367,50 @@
     render();
   }
 
+  /* ---------- 合作影片（編輯模式）---------- */
+  const fmtDur = (d) => (d ? fmtTime(d) : "");
+  function collabPanelHTML() {
+    const P = COLLABS.pending, Q = COLLABS.queue;
+    const thumb = (id) => `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" onerror="this.remove()">`;
+    const pend = P.map((p) => `<li class="cand">
+        <a class="cthumb" href="https://www.youtube.com/watch?v=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${thumb(p.id)}</a>
+        <div class="cinfo"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><b>${esc(p.title)}</b></a>
+          <span>${[p.channel, fmtDur(p.duration), p.suggest === "stream" ? "看起來是直播" : p.suggest === "cover" ? "看起來是翻唱" : ""].filter(Boolean).map(esc).join("・")}</span></div>
+        <div class="cbtns"><button class="btn ${p.suggest === "cover" ? "" : "ghost"}" data-cadd="${esc(p.id)}" data-ctype="cover">加入翻唱</button>
+          <button class="btn ${p.suggest === "stream" ? "" : "ghost"}" data-cadd="${esc(p.id)}" data-ctype="stream">加入直播</button>
+          <button class="btn ghost" data-crej="${esc(p.id)}">不是</button></div></li>`).join("");
+    const queued = Q.map((q) => `<li class="qitem"><span class="badge">${q.type === "cover" ? "翻唱" : "直播"}</span>
+        <a href="https://www.youtube.com/watch?v=${encodeURIComponent(q.id)}" target="_blank" rel="noopener">${esc(q.note || q.id)}</a></li>`).join("");
+    return `<details class="collab" ${collabOpen ? "open" : ""} data-collab="1">
+      <summary>🔍 合作影片：待確認 <b>${P.length}</b>・等待抓取 <b>${Q.length}</b></summary>
+      <p class="ehint">更新時會搜尋她的名字，把別人頻道上可能有她的影片列在這裡。確認後按「立即抓取」，就會加進翻唱或直播紀錄。</p>
+      ${P.length ? `<ol class="cands">${pend}</ol>` : `<p class="ehint">目前沒有待確認的影片。</p>`}
+      <form class="erow" id="cUrlForm"><input id="cUrl" placeholder="或貼上 YouTube 影片網址" aria-label="YouTube 影片網址">
+        <select id="cType" aria-label="類型"><option value="cover">翻唱</option><option value="stream">直播</option></select>
+        <button class="btn ghost" type="submit">加入</button></form>
+      ${Q.length ? `<div class="queue"><b>等待抓取</b><ul>${queued}</ul>
+        <button class="btn" data-crun="1" ${collabBusy ? "disabled" : ""}>${collabBusy ? "抓取中…請稍等" : `立即抓取（${Q.length} 部）`}</button></div>` : ""}
+      ${collabMsg ? `<p class="emsg" role="status">${esc(collabMsg)}</p>` : ""}
+    </details>`;
+  }
+  async function collabAction(body) {
+    try {
+      const j = await api("collab", body);
+      COLLABS = { pending: j.collabs.pending, queue: j.collabs.queue };
+      collabMsg = body.action === "reject" ? "" : "已排入「等待抓取」，按「立即抓取」就會加進來。";
+    } catch (e) { collabMsg = "失敗：" + e.message; }
+    render();
+  }
+  async function collabRun() {
+    collabBusy = true; collabMsg = `正在從 YouTube 抓取 ${COLLABS.queue.length} 部影片，每部大約幾秒…`; render();
+    try {
+      const j = await api("collab-run", {});
+      collabMsg = j.exit === 0 ? "完成！重新載入中…" : "抓取時發生錯誤：" + j.log.split("\n").slice(-3).join(" ");
+      if (j.exit === 0) { render(); setTimeout(() => location.reload(), 600); return; }
+    } catch (e) { collabMsg = "失敗：" + e.message; }
+    collabBusy = false; render();
+  }
+
   /* ---------- 主畫面 ---------- */
   function render() {
     for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", b.dataset.tab === st.tab);
@@ -385,6 +438,7 @@
     else if (st.tab === "streams") body = shown.map(streamHTML).join("");
     else body = shown.map(rowHTML).join("");
     if (items.length > st.limit) body += `<div class="more-wrap"><button class="btn ghost" id="moreBtn">顯示更多（還有 ${items.length - st.limit}）</button></div>`;
+    if (EDITABLE && !SAMPLE && (st.tab === "covers" || st.tab === "streams")) body = collabPanelHTML() + body;
     $("list").innerHTML = body;
     writeURL();
   }
@@ -566,14 +620,24 @@
       if (d.esave) return saveEditor(false);
       if (d.edel) return saveEditor(true);
       if (d.ecancel) { editing = null; render(); return; }
+      if (d.cadd) return collabAction({ action: "add", id: d.cadd, type: d.ctype });
+      if (d.crej) return collabAction({ action: "reject", id: d.crej });
+      if (d.crun) return collabRun();
       if (d.searchsong) { st.tab = "songs"; st.q = d.searchsong; st.lang = ""; st.fav = ""; $("q").value = st.q; render(); return; }
-      if (e.target.closest(".editor")) return;
+      if (e.target.closest(".editor, .collab")) return;
       if (d.open) { openStreams.has(d.open) ? openStreams.delete(d.open) : openStreams.add(d.open); render(); return; }
       const el = e.target.closest("[data-play],[data-k]"); if (!el) return;
       const it = byKey.get(el.dataset.play || el.dataset.k); if (!it) return;
       if (el.dataset.rankplay) rankQueue = [...document.querySelectorAll("[data-rankplay]")].map((b) => byKey.get(b.dataset.play)).filter(Boolean);
       play(it, queueFor(el, it));
     });
+    $("list").addEventListener("submit", (e) => {
+      if (e.target.id !== "cUrlForm") return;
+      e.preventDefault();
+      const url = $("cUrl").value.trim();
+      if (url) collabAction({ action: "url", url, type: $("cType").value });
+    });
+    $("list").addEventListener("toggle", (e) => { if (e.target.dataset?.collab) collabOpen = e.target.open; }, true);
     $("list").addEventListener("keydown", (e) => {
       if ((e.key === "Enter" || e.key === " ") && e.target.matches(".crow")) { e.preventDefault(); e.target.click(); return; }
       if (e.target.id === "etagNew" && e.key === "Enter") {

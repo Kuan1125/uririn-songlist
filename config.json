@@ -40,6 +40,7 @@
   "requestDelay": 1,
   "scanLatest": 60,
   "minVodMinutes": 20,
+  "autoPublish": true,
   "streamTags": {
     "歌回": [
       "歌回",
@@ -116,5 +117,32 @@
     "オリジナル",
     "MV"
   ],
-  "maxCoverMinutes": 15
+  "maxCoverMinutes": 15,
+  "discoverCollabs": true,
+  "collabSearch": [
+    "幽李鈴"
+  ],
+  "collabSearchLimit": 30,
+  "nameKeywords": [
+    "幽李鈴",
+    "幽李铃",
+    "Uririn",
+    "Yuuririn",
+    "u00"
+  ],
+  "clipKeywords": [
+    "精華",
+    "精华",
+    "剪輯",
+    "剪辑",
+    "切片",
+    "切り抜き",
+    "clip",
+    "reaction",
+    "反應",
+    "懶人包",
+    "中字",
+    "翻譯"
+  ],
+  "collabChannelLabel": "其他頻道"
 }

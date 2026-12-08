@@ -1,0 +1,83 @@
+{
+ "queue": [],
+ "pending": [
+  {
+   "id": "UCOSvctA2-hn5vmIhIOIMrag",
+   "title": "幽李鈴 Twitch VOD頻道",
+   "channel": "幽李鈴 Twitch VOD頻道",
+   "duration": null,
+   "suggest": "",
+   "found": "2026-12-08"
+  }
+ ],
+ "rejected": [
+  "UCOSvctA2-hn5vmIhIOI",
+  "4GRuZrK9lPA",
+  "Y-LviyWLcIg",
+  "b_5AY1udSfk"
+ ],
+ "done": [
+  "G_5bOFykGPs",
+  "B-iJgRJ69iA",
+  "zbOsJbnkhyk",
+  "d0CjYVhQTG4",
+  "0318qA4bi98",
+  "wtUcVjU81D0",
+  "BroGEqgKpT8",
+  "sF1e4ks119k",
+  "KeE97dFKUJs",
+  "ndjtD3GVxtg",
+  "57_XbTgSrs8",
+  "5ORwZjOEgFU",
+  "ZlHAwVwidVQ",
+  "-Z9coQ4RyEE",
+  "Z-_aXBF3Mhg",
+  "bZn2uiXpNvE",
+  "2Cd5rn6kLtA",
+  "cUEtHSVOrAo",
+  "RRMVAeiA5G0",
+  "m2JKEnX83DI",
+  "bx3NHXXtrhA"
+ ],
+ "failed": [
+  "umw0QFbirxA",
+  "f88aPjbWtCw",
+  "GE9j9o3lQZQ"
+ ],
+ "seeded": [
+  "-Z9coQ4RyEE",
+  "0318qA4bi98",
+  "0pf-qK_TBs8",
+  "1hxdIF6Uiyw",
+  "2Cd5rn6kLtA",
+  "57_XbTgSrs8",
+  "5ORwZjOEgFU",
+  "B-iJgRJ69iA",
+  "BroGEqgKpT8",
+  "G9uRcuHZTdM",
+  "GE9j9o3lQZQ",
+  "G_5bOFykGPs",
+  "HqAD0u-Q-Uk",
+  "KeE97dFKUJs",
+  "KfiNmi5OTiM",
+  "PZN1ns6OIyc",
+  "QW_9qM7xpS8",
+  "RRMVAeiA5G0",
+  "Z-_aXBF3Mhg",
+  "ZlHAwVwidVQ",
+  "bZn2uiXpNvE",
+  "br58_n6wpRY",
+  "bx3NHXXtrhA",
+  "cUEtHSVOrAo",
+  "d0CjYVhQTG4",
+  "dUhUhvbywD0",
+  "f88aPjbWtCw",
+  "m2JKEnX83DI",
+  "ndjtD3GVxtg",
+  "pBt-pk4Jm8s",
+  "sF1e4ks119k",
+  "umw0QFbirxA",
+  "wtUcVjU81D0",
+  "zbOsJbnkhyk"
+ ]
+}

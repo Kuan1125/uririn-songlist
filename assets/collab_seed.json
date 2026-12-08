@@ -1,0 +1,175 @@
+{
+ "說明": "第一次更新時會把這些影片排進合作影片佇列。只用影片 ID，標題、日期、時間軸都會從 YouTube 重新抓。已經在資料裡的會自動跳過。來源：YouTube 搜尋，以及 UririnStreamList 標為「別人家／連動」的直播。",
+ "videos": [
+  {
+   "id": "G_5bOFykGPs",
+   "type": "cover",
+   "note": "Bのリベンジ - 閃亮三姐妹（真理果、幽李鈴、福栗）／福栗 Fukuri"
+  },
+  {
+   "id": "B-iJgRJ69iA",
+   "type": "cover",
+   "note": "Tongshe（繞口令）- AoiHinamori & Yuuririn／Aoi Hinamori Ch."
+  },
+  {
+   "id": "zbOsJbnkhyk",
+   "type": "cover",
+   "note": "藍 - 合唱 feat. 神崎アルファ"
+  },
+  {
+   "id": "PZN1ns6OIyc",
+   "type": "cover",
+   "note": "大笑之歌"
+  },
+  {
+   "id": "HqAD0u-Q-Uk",
+   "type": "cover",
+   "note": "ACT"
+  },
+  {
+   "id": "QW_9qM7xpS8",
+   "type": "cover",
+   "note": "BAD GUY"
+  },
+  {
+   "id": "G9uRcuHZTdM",
+   "type": "stream",
+   "note": "【聖誕初連動】ft.亞洛赫"
+  },
+  {
+   "id": "dUhUhvbywD0",
+   "type": "stream",
+   "note": "騷動說明 ft.亞洛赫"
+  },
+  {
+   "id": "pBt-pk4Jm8s",
+   "type": "stream",
+   "note": "【大富翁】"
+  },
+  {
+   "id": "0pf-qK_TBs8",
+   "type": "stream",
+   "note": "【情人節ＱＡ】ft.亞洛赫"
+  },
+  {
+   "id": "f88aPjbWtCw",
+   "type": "stream",
+   "note": "【後日談】我們去露營了／光逸幸"
+  },
+  {
+   "id": "d0CjYVhQTG4",
+   "type": "stream",
+   "note": "【銳評討論】／蕾蒂希婭"
+  },
+  {
+   "id": "umw0QFbirxA",
+   "type": "stream",
+   "note": "【夜屋營夜中】／黑銀夜烏"
+  },
+  {
+   "id": "0318qA4bi98",
+   "type": "stream",
+   "note": "【酒雜女子會】／音羽りる"
+  },
+  {
+   "id": "wtUcVjU81D0",
+   "type": "stream",
+   "note": "【公審Vtuber聊天室膩梗】／薬袋アルマ"
+  },
+  {
+   "id": "BroGEqgKpT8",
+   "type": "stream",
+   "note": "【神的選拔遊戲】初賽第三場"
+  },
+  {
+   "id": "sF1e4ks119k",
+   "type": "stream",
+   "note": "【神的選拔遊戲】決賽"
+  },
+  {
+   "id": "1hxdIF6Uiyw",
+   "type": "stream",
+   "note": "【朋友夢想生活 試玩版】"
+  },
+  {
+   "id": "KeE97dFKUJs",
+   "type": "stream",
+   "note": "【人生遊戲】／虎屋レイ"
+  },
+  {
+   "id": "br58_n6wpRY",
+   "type": "stream",
+   "note": "【災難公關】"
+  },
+  {
+   "id": "ndjtD3GVxtg",
+   "type": "stream",
+   "note": "【生日企劃】／諾鴉・奈菲墨"
+  },
+  {
+   "id": "57_XbTgSrs8",
+   "type": "stream",
+   "note": "✧該誰說詞了#04✧／希妮·亞里絲"
+  },
+  {
+   "id": "GE9j9o3lQZQ",
+   "type": "stream",
+   "note": "【人生遊戲】／奇露琪露"
+  },
+  {
+   "id": "5ORwZjOEgFU",
+   "type": "stream",
+   "note": "【通靈之戰】／瓦西瓦瓦"
+  },
+  {
+   "id": "ZlHAwVwidVQ",
+   "type": "stream",
+   "note": "【不准笑ASMR】／羽芝扉扉"
+  },
+  {
+   "id": "-Z9coQ4RyEE",
+   "type": "stream",
+   "note": "【台V霹靂火】／DIKA豚足姬"
+  },
+  {
+   "id": "Z-_aXBF3Mhg",
+   "type": "stream",
+   "note": "【七夕企劃】預告／鯨諾"
+  },
+  {
+   "id": "bZn2uiXpNvE",
+   "type": "stream",
+   "note": "【二週年新衣裝紀念合唱（下）】／知花"
+  },
+  {
+   "id": "2Cd5rn6kLtA",
+   "type": "stream",
+   "note": "【偶像問答】／福栗 Fukuri"
+  },
+  {
+   "id": "cUEtHSVOrAo",
+   "type": "stream",
+   "note": "【七夕特企】／鯨諾"
+  },
+  {
+   "id": "KfiNmi5OTiM",
+   "type": "stream",
+   "note": "又酒後亂●...！？／希妮·亞里絲"
+  },
+  {
+   "id": "RRMVAeiA5G0",
+   "type": "stream",
+   "note": "交友檔案評審團／宅宅軍團長"
+  },
+  {
+   "id": "m2JKEnX83DI",
+   "type": "stream",
+   "note": "【今天我有哪裡不一樣】／麵音白湯"
+  },
+  {
+   "id": "bx3NHXXtrhA",
+   "type": "stream",
+   "note": "【新手帶娃模擬室】／希洛萊昂 Shiro Leon"
+  }
+ ]
+}

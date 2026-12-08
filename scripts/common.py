@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_FILES = ["streams.json", "songs.json", "highlights.json", "covers.json", "scan_state.json"]
+DATA_FILES = ["streams.json", "songs.json", "highlights.json", "covers.json", "collabs.json", "scan_state.json"]
 KEEP_BACKUPS = 20
 
 

@@ -77,7 +77,17 @@ def update_only(extra):
         ensure_ytdlp(quiet=True)
         f.flush()
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
-        subprocess.run([sys.executable, str(SCRIPTS / "update_from_youtube.py"), *extra], stdout=f, stderr=f, env=env)
+        r = subprocess.run([sys.executable, str(SCRIPTS / "update_from_youtube.py"), *extra], stdout=f, stderr=f, env=env)
+        f.flush()
+        cfg = common.load_json(ROOT / "config.json", {})
+        if r.returncode != 0:
+            print("更新沒有完成，這次不上傳到 GitHub。")
+        elif cfg.get("autoPublish", True):
+            try:
+                publish(auto=True)
+            except SystemExit as e:
+                print(e)
+        f.flush()
 
 
 # ---------------------------------------------------------------- 排程
@@ -94,6 +104,15 @@ def ask_time():
     return h, m
 
 
+def publish_note():
+    cfg = common.load_json(ROOT / "config.json", {})
+    if not cfg.get("autoPublish", True):
+        return "  更新完不會上傳到 GitHub（config.json 的 autoPublish 是 false）。"
+    if (ROOT / ".git").exists():
+        return "  更新完會自動上傳到 GitHub，網站跟著更新。"
+    return "  之後用 tools/publish-to-github 設定好 GitHub，更新完就會自動上傳。"
+
+
 def schedule():
     h, m = ask_time()
     start = str(SCRIPTS / "start.py")
@@ -106,6 +125,7 @@ def schedule():
         r = subprocess.run(cmd)
         if r.returncode == 0:
             print(f"\n✓ 已設定：每天 {h:02d}:{m:02d} 自動更新（電腦要開著）。紀錄在 data\\update.log。")
+            print(publish_note())
             print("  想取消：執行 tools\\cancel-daily-update.bat。")
         else:
             print("\n[!] 設定失敗，請把上面的訊息截圖，到 GitHub 的 Issues 回報。")
@@ -122,6 +142,7 @@ def schedule():
         r = subprocess.run(["launchctl", "load", "-w", str(plist)])
         if r.returncode == 0:
             print(f"\n✓ 已設定：每天 {h:02d}:{m:02d} 自動更新（電腦要開著）。紀錄在 data/update.log。")
+            print(publish_note())
             if any(p in str(ROOT) for p in ("/Downloads", "/Documents", "/Desktop")):
                 print("  注意：這個資料夾在「下載／文件／桌面」裡，macOS 可能不讓背景程式讀取。")
                 print("  如果 update.log 一直沒有新紀錄，把整個資料夾搬到別的地方（例如家目錄），再設定一次。")
@@ -148,21 +169,39 @@ def unschedule():
 # ---------------------------------------------------------------- 發佈到 GitHub
 
 
+_AUTO = False  # 自動上傳時：不跳出任何要你輸入的東西，失敗就直接寫進紀錄
+
+
 def git(*args, check=True):
-    r = subprocess.run(["git", *args], cwd=ROOT)
+    env = dict(os.environ)
+    if _AUTO:
+        env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    sys.stdout.flush()
+    r = subprocess.run(["git", *args], cwd=ROOT, env=env, stdout=sys.stdout, stderr=sys.stdout)
     if check and r.returncode != 0:
+        if _AUTO:
+            raise SystemExit(f"[!] 自動上傳失敗（git {args[0]}）。手動執行一次 tools\\publish-to-github 看看；"
+                             "如果跳出 GitHub 登入視窗，登入後之後的自動上傳就會恢復。")
         raise SystemExit(f"\n[!] git {' '.join(args)} 失敗，請把上面的訊息截圖，到 GitHub 的 Issues 回報。")
     return r.returncode
 
 
-def publish():
+def publish(auto=False):
+    global _AUTO
+    _AUTO = auto
     if not shutil.which("git"):
+        if auto:
+            print("（沒有安裝 Git，這次不上傳到 GitHub。）")
+            return
         raise SystemExit("找不到 git。請先安裝 Git：https://git-scm.com/downloads（安裝時都按預設就好），再執行一次。")
     if subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True).returncode != 0:
+        if auto:
+            print("（還沒用 tools/publish-to-github 設定過 GitHub，這次只更新資料、不上傳。）")
+            return
         print("第一次發佈，需要一個 GitHub repository（儲存庫）：")
         print("  1. 登入 https://github.com ，右上角「+」→ New repository")
-        print("  2. 取個名字（例如 UririnSongs），選 Public，其他都不要勾，按 Create repository")
-        print("  3. 複製頁面上的網址（像 https://github.com/你的帳號/UririnSongs.git）\n")
+        print("  2. 名字例如 uririn-songlist，選 Public、object format 選 SHA-1，README / .gitignore / license 都不要勾")
+        print("  3. 按 Create repository，複製頁面上的 HTTPS 網址（像 https://github.com/你的帳號/uririn-songlist.git）\n")
         url = input("貼上 repository 網址：").strip()
         if not url:
             raise SystemExit("沒有輸入網址，取消。")
@@ -179,12 +218,21 @@ def publish():
     # 從 Windows 上傳時，Mac 的 .command 會失去「可執行」權限，這裡補上
     for f in sorted((ROOT / "mac").glob("*.command")):
         git("update-index", "--chmod=+x", str(f.relative_to(ROOT)), check=False)
-    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0 and not first:
-        print("沒有新的變更，不用發佈。")
-        return
-    git("commit", "-m", f"更新歌單 {datetime.now():%Y-%m-%d %H:%M}", check=False)
-    print("\n上傳中…（第一次會跳出 GitHub 登入視窗）")
+    nothing_new = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0
+    if nothing_new and not first:
+        # 沒有新變更，但上次上傳失敗、還有沒送出去的更新的話，照樣上傳
+        ahead = subprocess.run(["git", "rev-list", "--count", "@{u}..HEAD"], cwd=ROOT, capture_output=True, text=True)
+        if ahead.returncode == 0 and ahead.stdout.strip() == "0":
+            print("沒有新的變更，不用發佈。")
+            return
+        print("補上傳之前沒送出去的更新…")
+    if not nothing_new or first:
+        git("commit", "-m", f"{'自動' if auto else ''}更新歌單 {datetime.now():%Y-%m-%d %H:%M}", check=False)
+    print("上傳到 GitHub…" if auto else "\n上傳中…（第一次會跳出 GitHub 登入視窗）")
     git("push", "-u", "origin", "main")
+    if auto:
+        print("✓ 已自動上傳到 GitHub，網站一兩分鐘後會更新。")
+        return
     print("\n✓ 已發佈！")
     if first:
         print("最後一步：到 GitHub 的 repository 頁面 → Settings → Pages →")
