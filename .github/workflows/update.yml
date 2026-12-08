@@ -1,4 +1,4 @@
-name: 從 YouTube 更新歌單
+name: Update from YouTube（從 YouTube 更新歌單）
 
 # 預設在本地端更新，這個 workflow 只有手動按才會跑。
 # 想讓 GitHub 每 6 小時自動更新：設定 YT_API_KEY secret，再把下面兩行的 # 拿掉。

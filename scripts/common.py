@@ -41,10 +41,16 @@ def migrate_old_layout(root=ROOT):
 
 
 # 舊版放在最外層、新版已經搬走的程式檔（只刪這些，資料檔不在這裡面）
-OLD_FILES = ["app.js", "style.css", "zh_table.js", "更新並開啟網站.command", "只開啟網站.command",
+OLD_FILES = ["app.js", "style.css", "zh_table.js", "scripts/import_original.py",
+             # 舊版的中文檔名（新版改成英文）
+             "更新並開啟網站.bat", "只開啟網站.bat", "更新並開啟網站.command", "只開啟網站.command",
+             "工具/設定每日自動更新.bat", "工具/取消自動更新.bat", "工具/發佈到GitHub.bat",
              "工具/設定每日自動更新.command", "工具/取消自動更新.command", "工具/發佈到GitHub.command",
-             "工具/匯入原站資料.command", "工具/匯入原站資料.bat", "scripts/import_original.py"]
+             "工具/匯入原站資料.command", "工具/匯入原站資料.bat",
+             "Mac/更新並開啟網站.command", "Mac/只開啟網站.command", "Mac/設定每日自動更新.command",
+             "Mac/取消自動更新.command", "Mac/發佈到GitHub.command"]
 OLD_DIRS = ["sample_data"]
+EMPTY_DIRS = ["工具", "Mac"]  # 清完舊檔後變成空的就刪掉
 
 
 def cleanup_old_files(root=ROOT):
@@ -63,6 +69,11 @@ def cleanup_old_files(root=ROOT):
         # 只刪範例資料夾：裡面每個檔案都是範例才刪
         if d.is_dir() and all(f.suffix == ".json" and is_sample(load_json(f, {})) for f in d.iterdir()):
             shutil.rmtree(d)
+            removed.append(name + "/")
+    for name in EMPTY_DIRS:
+        d = root / name
+        if d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
             removed.append(name + "/")
     if removed:
         print(f"已清掉舊版留下的檔案：{', '.join(removed)}")

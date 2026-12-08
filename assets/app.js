@@ -374,7 +374,7 @@
     const unit = { songs: "首", clips: "個片段", covers: "首", streams: "場直播" }[st.tab];
     $("count").textContent = `${items.length.toLocaleString()} ${unit}${st.q ? `（搜尋「${st.q}」）` : ""}${st.fav ? "・只看收藏" : ""}`;
     const emptyMsg = st.fav ? "還沒有收藏。點每一列右邊的 ♡ 就能收藏。" : {
-      songs: SONGS.length ? "找不到符合的歌曲。" : "還沒有歌曲資料，執行「更新並開啟網站」就會出現。",
+      songs: SONGS.length ? "找不到符合的歌曲。" : "還沒有歌曲資料，執行 update-and-open（更新並開啟網站）就會出現。",
       clips: CLIPS.length ? "找不到符合的片段。" : "還沒有精華片段。更新時會從說明欄和留言的時間軸抓取" + (EDITABLE ? "，也可以邊看邊按下面的「＋ 精華」自己加。" : "。"),
       covers: COVERS.length ? "找不到符合的作品。" : "還沒有翻唱或原創作品。更新時會從頻道的「影片」分頁抓標題有 cover、翻唱、原創等字的影片。",
       streams: Object.keys(STREAMS).length ? "這個條件下沒有直播。" : "還沒有直播資料。",
@@ -426,7 +426,7 @@
     render();
     if (innerWidth <= 900) scrollTo({ top: 0, behavior: "smooth" });
     if (it.sample || it.stream?.sample) {
-      showMsg("<b>這是範例資料，沒有真的影片。</b><span>執行「更新並開啟網站」抓到頻道的資料後，就能播放了。</span>");
+      showMsg("<b>這是範例資料，沒有真的影片。</b><span>執行 update-and-open（更新並開啟網站）抓到頻道的資料後，就能播放了。</span>");
       setPlayIcon(false);
       return;
     }
@@ -624,7 +624,7 @@
     const stats = [["直播", Object.keys(STREAMS).length], ["歌曲", SONGS.length], ["片段", CLIPS.length], ["翻唱", COVERS.length]];
     $("stats").innerHTML = stats.map(([k, v]) => `<div><dd>${v.toLocaleString()}</dd><dt>${k}</dt></div>`).join("");
     $("status").hidden = !SAMPLE;
-    $("status").textContent = "目前顯示的是範例資料，執行「更新並開啟網站」後就會換成頻道的內容。";
+    $("status").textContent = "目前顯示的是範例資料，執行 update-and-open（更新並開啟網站）後就會換成頻道的內容。";
     $("bClip").hidden = !EDITABLE;
     $("editBadge").hidden = !EDITABLE;
   }
@@ -637,6 +637,6 @@
     const it = playKey && byKey.get(playKey);
     if (it) play(it, [it]);
   }).catch((err) => {
-    $("list").innerHTML = `<p class="empty">讀取資料失敗：${esc(err.message)}<br>請用「只開啟網站」或「更新並開啟網站」開啟，不能直接雙擊 index.html。</p>`;
+    $("list").innerHTML = `<p class="empty">讀取資料失敗：${esc(err.message)}<br>請用 open-site 或 update-and-open 開啟，不能直接雙擊 index.html。</p>`;
   });
 }

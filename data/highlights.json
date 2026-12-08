@@ -1065,6 +1065,14 @@
    "source": "comment"
   },
   {
+   "id": "f8TplxOC-1Q-u01",
+   "streamId": "f8TplxOC-1Q",
+   "timeSeconds": 1655,
+   "text": "Test",
+   "source": "manual",
+   "manual": true
+  },
+  {
    "id": "N6VkENwF-Sg-h01",
    "streamId": "N6VkENwF-Sg",
    "timeSeconds": 212,
@@ -7804,14 +7812,6 @@
    "timeSeconds": 2625,
    "text": "初音辛苦了",
    "source": "comment"
-  },
-  {
-   "id": "f8TplxOC-1Q-u01",
-   "streamId": "f8TplxOC-1Q",
-   "timeSeconds": 1655,
-   "text": "Test",
-   "source": "manual",
-   "manual": true
   }
  ]
 }

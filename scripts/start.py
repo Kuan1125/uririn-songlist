@@ -106,7 +106,7 @@ def schedule():
         r = subprocess.run(cmd)
         if r.returncode == 0:
             print(f"\n✓ 已設定：每天 {h:02d}:{m:02d} 自動更新（電腦要開著）。紀錄在 data\\update.log。")
-            print("  想取消：執行「工具\\取消自動更新.bat」。")
+            print("  想取消：執行 tools\\cancel-daily-update.bat。")
         else:
             print("\n[!] 設定失敗，請把上面的訊息截圖，到 GitHub 的 Issues 回報。")
     elif sys.platform == "darwin":
@@ -177,7 +177,7 @@ def publish():
         git("config", "user.email", "streamlist@users.noreply.github.com")
     git("add", "-A")
     # 從 Windows 上傳時，Mac 的 .command 會失去「可執行」權限，這裡補上
-    for f in sorted((ROOT / "Mac").glob("*.command")):
+    for f in sorted((ROOT / "mac").glob("*.command")):
         git("update-index", "--chmod=+x", str(f.relative_to(ROOT)), check=False)
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0 and not first:
         print("沒有新的變更，不用發佈。")
@@ -190,7 +190,7 @@ def publish():
         print("最後一步：到 GitHub 的 repository 頁面 → Settings → Pages →")
         print("  Source 選「Deploy from a branch」，Branch 選「main」、「/ (root)」→ Save。")
         print("  等一兩分鐘，網址會是 https://你的帳號.github.io/repository名稱/")
-    print("別人看到的是唯讀版本（不能編輯）。之後更新完再執行一次「發佈到GitHub」就好。")
+    print("別人看到的是唯讀版本（不能編輯）。之後更新完再執行一次 tools\\publish-to-github 就好。")
 
 
 def main():
