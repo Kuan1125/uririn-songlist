@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幽李鈴 Uririn 歌單</title>
+<meta name="description" content="幽李鈴 Uririn 的歌回整理・搜尋：歌曲、精華片段、翻唱・原創，點歌名就從那首歌開始播。">
+<meta property="og:title" content="幽李鈴 Uririn 歌單">
+<meta property="og:description" content="歌回整理・搜尋：歌曲、精華片段、翻唱・原創，點歌名就從那首歌開始播。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#15111b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315111b'/%3E%3Cpath d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='%23ff5fa2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true">✚</span><span id="brandName">直播歌單</span><small id="brandSub">歌回整理・搜尋</small></a>
+  <span class="editbadge" id="editBadge" hidden title="用啟動檔開的網站，可以直接修改資料">✎ 編輯模式</span>
+  <form class="search" id="searchForm" role="search">
+    <input type="search" id="q" placeholder="輸入歌名、歌手、片段…" aria-label="搜尋">
+    <button type="submit" class="btn">搜尋</button>
+    <button type="button" class="btn ghost" id="clearQ">清除</button>
+  </form>
+</header>
+
+<div class="layout">
+  <!-- 左欄：播放器＋個人資料 -->
+  <aside class="left">
+    <div class="stage" id="stage">
+      <div class="frame"><div id="ytPlayer"></div></div>
+      <div class="idle" id="idle">
+        <div class="idle-in">
+          <span class="mark big" aria-hidden="true">✚</span>
+          <strong id="idleName">直播歌單</strong>
+          <span class="tagline">歌回整理・搜尋</span>
+          <span>點歌名，影片就會在這裡播放！</span>
+        </div>
+      </div>
+      <div class="pmsg" id="pMsg" hidden></div>
+    </div>
+
+    <section class="profile">
+      <div class="prof-head">
+        <div>
+          <h1 id="profName">主播</h1>
+          <a id="profHandle" class="handle" target="_blank" rel="noopener"></a>
+        </div>
+        <dl class="stats" id="stats"></dl>
+      </div>
+      <p class="prof-text" id="profText"></p>
+      <div class="links" id="links"></div>
+      <p class="status" id="status" hidden></p>
+    </section>
+  </aside>
+
+  <!-- 右欄：分頁清單 -->
+  <main class="right">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="songs" aria-selected="true">歌曲</button>
+      <button role="tab" data-tab="clips" aria-selected="false">精華片段</button>
+      <button role="tab" data-tab="covers" aria-selected="false">翻唱・原創</button>
+      <button role="tab" data-tab="streams" aria-selected="false">直播紀錄</button>
+      <button role="tab" data-tab="stats" aria-selected="false">統計</button>
+    </nav>
+    <div class="filters" id="filters"></div>
+    <div class="count" id="count"></div>
+    <div class="list" id="list" tabindex="-1"></div>
+  </main>
+</div>
+
+<footer class="foot">
+  <p class="keys">快捷鍵：<kbd>空白</kbd> 播放／暫停　<kbd>←</kbd><kbd>→</kbd> 上一首／下一首　<kbd>R</kbd> 抽一首　<kbd>F</kbd> 收藏目前這首　<kbd>/</kbd> 搜尋</p>
+  本站為粉絲自行整理之非官方網站，影片與歌曲著作權屬於各權利人。資料由 YouTube 自動抓取，可能有誤。
+</footer>
+
+<!-- 邊看邊加精華 -->
+<form class="clipform" id="clipForm" hidden>
+  <b>＋ 加入精華片段</b>
+  <div class="cfrow">
+    <label><span>時間</span><input id="cfTime" inputmode="numeric" aria-label="時間"></label>
+    <label class="grow"><span>說明</span><input id="cfText" maxlength="80" placeholder="例如：被嚇到尖叫" aria-label="片段說明"></label>
+  </div>
+  <div class="cfrow"><button class="btn" type="submit">加入</button><button class="btn ghost" type="button" id="cfCancel">取消</button><span class="cfmsg" id="cfMsg"></span></div>
+</form>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- 底部播放列 -->
+<div class="bar" id="bar">
+  <div class="np"><strong id="npTitle">尚未播放</strong><span id="npSub">點一首歌開始</span></div>
+  <div class="ctrl">
+    <button class="cbtn" id="bPrev" aria-label="上一首" disabled>⏮</button>
+    <button class="cbtn main" id="bPlay" aria-label="播放" disabled>▶</button>
+    <button class="cbtn" id="bNext" aria-label="下一首" disabled>⏭</button>
+  </div>
+  <div class="opts">
+    <button class="tog" id="bClip" hidden title="用目前播放的時間點新增精華片段（快捷鍵 C）">＋ 精華</button>
+    <button class="tog" id="bRand" title="隨機抽一首歌（快捷鍵 R）">🎲 抽一首</button>
+    <button class="tog" id="bAuto" aria-pressed="true" title="播完自動播下一首">連續播放</button>
+    <button class="tog" id="bShuf" aria-pressed="false" title="隨機順序">隨機</button>
+  </div>
+</div>
+
+<script src="assets/zh_table.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

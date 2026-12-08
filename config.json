@@ -1,0 +1,120 @@
+{
+  "siteTitle": "幽李鈴 Uririn 歌單",
+  "streamerName": "幽李鈴 Uririn",
+  "description": "依語言、年份、月份找歌，點一下直接從那首歌開始播。",
+  "accentColor": "#9b5de5",
+  "profile": "台灣 VTuber｜愛惡作劇的幽靈護士。固定晚上 21:00 開台！",
+  "links": [
+    {
+      "label": "官方網站",
+      "url": "https://u00vtuber.wixsite.com/vtuber"
+    },
+    {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@u00_Vtuber"
+    },
+    {
+      "label": "Twitch VOD",
+      "url": "https://www.youtube.com/@U00_TwitchVOD"
+    }
+  ],
+  "timezone": "Asia/Taipei",
+  "channels": [
+    {
+      "handle": "@u00_Vtuber",
+      "id": "UC5-c9gkE8cHlecxumnSYNQg",
+      "name": "幽李鈴Uririn Ch."
+    },
+    {
+      "handle": "@U00_TwitchVOD",
+      "name": "Twitch VOD",
+      "vod": true,
+      "extraTags": [
+        "Twitch"
+      ]
+    }
+  ],
+  "includeNormalVideos": false,
+  "sinceDate": "",
+  "cookiesFromBrowser": "",
+  "requestDelay": 1,
+  "scanLatest": 60,
+  "minVodMinutes": 20,
+  "streamTags": {
+    "歌回": [
+      "歌回",
+      "歌枠",
+      "歌雜",
+      "唱歌",
+      "karaoke",
+      "singing"
+    ],
+    "會限": [
+      "會限",
+      "會員限定",
+      "會員",
+      "メン限",
+      "members only"
+    ],
+    "酒雜": [
+      "酒雜",
+      "喝酒"
+    ],
+    "雜談": [
+      "雜談",
+      "雑談",
+      "聊天"
+    ],
+    "連動": [
+      "連動",
+      "合作",
+      "コラボ",
+      "collab"
+    ],
+    "QA": [
+      "QA",
+      "Q&A",
+      "問答"
+    ],
+    "棉花糖": [
+      "棉花糖",
+      "マシュマロ"
+    ],
+    "工商": [
+      "工商",
+      "業配"
+    ],
+    "突發": [
+      "突發"
+    ],
+    "ASMR": [
+      "ASMR"
+    ],
+    "遊戲": [
+      "遊戲",
+      "game"
+    ]
+  },
+  "songStreamTags": [
+    "歌回"
+  ],
+  "hiddenSongTags": [
+    "會限"
+  ],
+  "minTimestampLines": 3,
+  "commentsToScan": 20,
+  "highlightStreamTags": [],
+  "highlightCommentsToScan": 50,
+  "clipSeconds": 90,
+  "fetchCovers": true,
+  "coverKeywords": [
+    "cover",
+    "翻唱",
+    "歌ってみた",
+    "原創",
+    "original",
+    "オリジナル",
+    "MV"
+  ],
+  "maxCoverMinutes": 15
+}

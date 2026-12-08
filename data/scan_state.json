@@ -1,0 +1,17 @@
+{
+ "說明": "更新腳本的掃描紀錄，用來跳過已經看過的影片。刪掉這個檔案就會全部重新掃。",
+ "scanned": [
+  "@U00_TwitchVOD/videos",
+  "UC5-c9gkE8cHlecxumnSYNQg/streams",
+  "UC5-c9gkE8cHlecxumnSYNQg/videos"
+ ],
+ "seen": [
+  "BH_IHRUDy_Q",
+  "ayvjWDko7ao",
+  "d0N94cT487Y",
+  "jd0h91vnRxU",
+  "y_6XDNwD-Ks"
+ ],
+ "membersOnly": [],
+ "deleted": []
+}

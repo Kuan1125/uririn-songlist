@@ -1,0 +1,10 @@
+api_key.txt
+__pycache__/
+backup/
+data/update.log
+*.tmp
+yt-dlp
+yt-dlp.exe
+.DS_Store
+Thumbs.db
+desktop.ini

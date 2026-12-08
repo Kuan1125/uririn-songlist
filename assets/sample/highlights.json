@@ -1,0 +1,44 @@
+{
+ "highlights": [
+  {
+   "id": "SAMPLE00002-h01",
+   "streamId": "SAMPLE00002",
+   "timeSeconds": 312,
+   "text": "開場就把麥克風關著講了五分鐘",
+   "source": "comment",
+   "sample": true
+  },
+  {
+   "id": "SAMPLE00002-h02",
+   "streamId": "SAMPLE00002",
+   "timeSeconds": 1475,
+   "text": "被觀眾的棉花糖問題笑到停不下來",
+   "source": "comment",
+   "sample": true
+  },
+  {
+   "id": "SAMPLE00002-h03",
+   "streamId": "SAMPLE00002",
+   "timeSeconds": 2730,
+   "text": "突然開始模仿護士查房",
+   "source": "comment",
+   "sample": true
+  },
+  {
+   "id": "SAMPLE00002-h04",
+   "streamId": "SAMPLE00002",
+   "timeSeconds": 4105,
+   "text": "聊到最近看的恐怖片，自己嚇到自己",
+   "source": "comment",
+   "sample": true
+  },
+  {
+   "id": "SAMPLE00002-h05",
+   "streamId": "SAMPLE00002",
+   "timeSeconds": 5390,
+   "text": "收尾感謝 SC，順便宣布下週行程",
+   "source": "comment",
+   "sample": true
+  }
+ ]
+}

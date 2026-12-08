@@ -1,0 +1,71 @@
+{
+ "covers": [
+  {
+   "id": "SAMPLECOV00",
+   "name": "小幸運",
+   "title": "【翻唱】小幸運｜幽李鈴",
+   "date": "2026-11-20",
+   "year": 2026,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV00",
+   "kind": "翻唱",
+   "duration": 252,
+   "sample": true
+  },
+  {
+   "id": "SAMPLECOV01",
+   "name": "夜に駆ける",
+   "title": "【翻唱】夜に駆ける｜幽李鈴",
+   "date": "2026-10-15",
+   "year": 2026,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV01",
+   "kind": "翻唱",
+   "duration": 261,
+   "sample": true
+  },
+  {
+   "id": "SAMPLECOV02",
+   "name": "幽靈護士之歌",
+   "title": "【原創】幽靈護士之歌｜幽李鈴",
+   "date": "2026-09-01",
+   "year": 2026,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV02",
+   "kind": "原創",
+   "duration": 215,
+   "sample": true
+  },
+  {
+   "id": "SAMPLECOV03",
+   "name": "Lemon",
+   "title": "【翻唱】Lemon｜幽李鈴",
+   "date": "2026-07-22",
+   "year": 2026,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV03",
+   "kind": "翻唱",
+   "duration": 270,
+   "sample": true
+  },
+  {
+   "id": "SAMPLECOV04",
+   "name": "告白氣球",
+   "title": "【翻唱】告白氣球｜幽李鈴",
+   "date": "2026-05-30",
+   "year": 2026,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV04",
+   "kind": "翻唱",
+   "duration": 215,
+   "sample": true
+  },
+  {
+   "id": "SAMPLECOV05",
+   "name": "アイドル",
+   "title": "【翻唱】アイドル｜幽李鈴",
+   "date": "2025-12-12",
+   "year": 2025,
+   "url": "https://www.youtube.com/watch?v=SAMPLECOV05",
+   "kind": "翻唱",
+   "duration": 213,
+   "sample": true
+  }
+ ],
+ "seen": []
+}

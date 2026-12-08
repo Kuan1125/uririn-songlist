@@ -1,0 +1,103 @@
+{
+ "streamYears": [
+  2026,
+  2025
+ ],
+ "streams": {
+  "SAMPLE00000": {
+   "id": "SAMPLE00000",
+   "year": 2026,
+   "date": "2026-11-28",
+   "title": "【歌回】週末深夜歌枠",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00000",
+   "tags": [
+    "歌回"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00001": {
+   "id": "SAMPLE00001",
+   "year": 2026,
+   "date": "2026-11-14",
+   "title": "【歌回】點歌回",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00001",
+   "tags": [
+    "歌回"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00002": {
+   "id": "SAMPLE00002",
+   "year": 2026,
+   "date": "2026-10-30",
+   "title": "【雜談】最近的事",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00002",
+   "tags": [
+    "雜談"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00003": {
+   "id": "SAMPLE00003",
+   "year": 2026,
+   "date": "2026-10-03",
+   "title": "【歌回】秋天的歌",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00003",
+   "tags": [
+    "歌回"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00004": {
+   "id": "SAMPLE00004",
+   "year": 2026,
+   "date": "2026-09-12",
+   "title": "【會限】【歌回】會員限定",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00004",
+   "tags": [
+    "歌回",
+    "會限"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00005": {
+   "id": "SAMPLE00005",
+   "year": 2025,
+   "date": "2025-12-24",
+   "title": "【歌回】聖誕特別歌回",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00005",
+   "tags": [
+    "歌回"
+   ],
+   "guests": [],
+   "channel": "主頻道",
+   "sample": true
+  },
+  "SAMPLE00006": {
+   "id": "SAMPLE00006",
+   "year": 2025,
+   "date": "2025-08-08",
+   "title": "【合作】【歌回】和朋友一起唱",
+   "url": "https://www.youtube.com/watch?v=SAMPLE00006",
+   "tags": [
+    "歌回",
+    "合作"
+   ],
+   "guests": [
+    "朋友A"
+   ],
+   "channel": "主頻道",
+   "sample": true
+  }
+ }
+}

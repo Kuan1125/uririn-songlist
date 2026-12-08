@@ -1,0 +1,6 @@
+# 讓 Windows 的 .bat 用 CRLF、Mac 的 .command 和 Python 用 LF，跨平台都能執行
+* text=auto
+*.bat text eol=crlf
+*.command text eol=lf
+*.py text eol=lf
+*.png binary
