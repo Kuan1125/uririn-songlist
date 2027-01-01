@@ -1791,6 +1791,19 @@
    "guests": [],
    "channel": "Twitch VOD",
    "parsed": true
+  },
+  "_Ek9lmZ6Lwc": {
+   "id": "_Ek9lmZ6Lwc",
+   "year": 2026,
+   "date": "2026-12-31",
+   "title": "【　2026跨年夜　】喝酒啦！一睜眼就是2027！！！",
+   "url": "https://www.youtube.com/watch?v=_Ek9lmZ6Lwc",
+   "tags": [
+    "酒雜"
+   ],
+   "guests": [],
+   "channel": "幽李鈴Uririn Ch.",
+   "parsed": true
   }
  }
 }
